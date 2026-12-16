@@ -1,1 +1,12 @@
-{"name":"saori-vtuber-site","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"},"engines":{"node":"24.x"}}
+{
+  "name": "saori-vtuber-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "render": "node tools/render.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

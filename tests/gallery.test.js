@@ -23,11 +23,18 @@ test('seventeen approved artworks retain stable IDs and excluded images are abse
 test('gallery is independent of the video feed, with native dialog and bypass links', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const code = readFileSync(new URL('../assets/gallery.js', import.meta.url), 'utf8');
-  assert.match(html, /<dialog[^>]*id="art-dialog"/);
-  assert.match(html, /data-gallery-index/);
-  assert.match(html, /class="gallery-exit" href="#information"/);
-  assert.ok(html.indexOf('<!-- TAGS -->') < html.indexOf('<!-- GALLERY -->'));
-  assert.ok(html.indexOf('<!-- GALLERY -->') < html.indexOf('<!-- INFORMATION -->'));
+assert.match(html, /<dialog[^>]*id="lightbox"/);
+  assert.match(html, /class="btn all-art"[^>]*aria-controls="art-list"/);
+  assert.match(html, /class="skip" href="#shop"/);
+  assert.ok(html.indexOf('id="tags"') < html.indexOf('id="gallery"'));
+  assert.ok(html.indexOf('id="gallery"') < html.indexOf('id="information"'));
+  const gallery=html.split('id="gallery"')[1].split('</section>')[0];
+  assert.equal((gallery.match(/class="art-link /g)||[]).length,exhibition.length);
+  for(const art of exhibition){
+    assert.ok(gallery.includes(`href="${art.image}"`));
+    assert.ok(gallery.includes(`src="${art.preview}" alt="${art.alt}"`));
+  }
+  assert.doesNotMatch(gallery,/\/s(?:13|16)\.(jpg|webp)/);
   assert.doesNotMatch(code, /textNode\('(?:h3|strong)', '', art.title\)/);
   assert.doesNotMatch(code, /preventDefault\(\).*wheel|querySelector\([^)]*youtube|fetch\(/);
 });

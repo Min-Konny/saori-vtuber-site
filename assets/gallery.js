@@ -1,285 +1,112 @@
-import { artworks, exhibition } from './gallery-data.js';
-import { clamp } from './gallery-motion.js';
-
-const section = document.getElementById('gallery');
-const track = section.querySelector('.gallery-track');
-const nav = document.querySelector('nav');
-const counter = section.querySelector('.gallery-counter');
-const progressBar = section.querySelector('.gallery-progress span');
-const staticButton = section.querySelector('[data-gallery-static]');
-const dialog = document.getElementById('art-dialog');
-const dialogBody = dialog.querySelector('.art-dialog-body');
-const dialogTitle = dialog.querySelector('#art-dialog-title');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const escapeStorage = (fn) => { try { return fn(); } catch { return null; } };
-let manualStatic = escapeStorage(() => localStorage.getItem('saori-gallery-static')) === 'true';
-let current = 0;
-let position = 0;
-let inView = false;
-let galleryTop = 0;
-let navHeight = 68;
-let viewHeight = innerHeight;
-let stopBackground = () => {};
-const isStatic = () => manualStatic || reduced.matches;
-
-const textNode = (tag, className, text) => {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  el.textContent = text;
-  return el;
-};
-
-function openDialog() {
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+const $=(sel,root=document)=>root.querySelector(sel);
+const $$=(sel,root=document)=>Array.from(root.querySelectorAll(sel));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const smooth=()=>reduced.matches?'instant':'smooth';
+// Original images are viewed directly on the existing host.
+const gallery=$('#gallery'), shelf=$('#art-list'), entries=$$('.art-link');
+const all=$('.all-art'), viewer=$('#lightbox'), stage=$('.viewer-body');
+const picture=$('.large'), msg=$('.photo-msg');
+let current=-1, lastPick=-1, swipe;
+const pad=n=>String(n).padStart(2,'0');
+function scrollToArt(index){
+  const x=entries[index].offsetLeft-entries[0].offsetLeft;
+  shelf.scrollTo({left:x,behavior:smooth()});
 }
-
-function showArtwork(index) {
-  const art = artworks[index];
-  dialogTitle.textContent = 'Artwork';
-  const img = document.createElement('img');
-  img.className = 'art-dialog-image';
-  img.src = art.image;
-  img.alt = art.alt;
-  const credit = textNode('p', 'art-dialog-credit', art.credit);
-  if (art.creator && art.source && /^https:\/\//.test(art.source)) {
-    const link = textNode('a', '', `作者：${art.creator} ↗`);
-    link.href = art.source;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    credit.replaceChildren(link);
-  }
-  const back = textNode('button', '', '作品一覧へ');
-  back.type = 'button';
-  back.addEventListener('click', showIndex);
-  const original = textNode('a', 'art-original', '原画を開く ↗');
-  original.href = art.image;
-  original.target = '_blank';
-  original.rel = 'noopener noreferrer';
-  dialogBody.replaceChildren(img, credit, back, original);
-  openDialog();
+function shiftShelf(step){
+  const end=shelf.scrollWidth-shelf.clientWidth;
+  const offsets=entries.map(e=>e.offsetLeft-entries[0].offsetLeft);
+  const x=shelf.scrollLeft;
+  // Snapping includes the small rotation of the printed frames. offsetLeft doesn't.
+  const tolerance=20;
+  if(step>0&&x>=end-tolerance)return scrollToArt(0);
+  if(step<0&&x<=tolerance)return scrollToArt(entries.length-1);
+  const index=step>0?offsets.findIndex(pos=>pos>x+tolerance):offsets.findLastIndex(pos=>pos<x-tolerance);
+  scrollToArt(index<0?(step>0?0:entries.length-1):index);
 }
-
-function showIndex() {
-  dialogTitle.textContent = 'Collection';
-  const list = document.createElement('div');
-  list.className = 'art-index';
-  artworks.forEach((art, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    const image = document.createElement('img');
-    image.src = art.preview || art.image;
-    image.loading = 'lazy';
-    image.alt = art.alt;
-    button.append(image, textNode('small', '', art.credit));
-    button.addEventListener('click', () => showArtwork(index));
-    list.append(button);
-  });
-  dialogBody.replaceChildren(list);
-  openDialog();
-}
-
-const pieces = exhibition.map((art, sceneIndex) => {
-  const figure = document.createElement('figure');
-  figure.className = 'gallery-piece';
-  figure.dataset.kind = art.kind || 'object';
-  figure.dataset.layout = sceneIndex % 2 ? 'left' : 'right';
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'gallery-art-button';
-  button.dataset.kind = art.kind || 'object';
-  button.setAttribute('aria-label', `${art.alt}を大きく見る`);
-  const image = document.createElement('img');
-  image.src = art.preview || art.image;
-  image.alt = art.alt;
-  image.decoding = 'async';
-  button.append(image);
-  button.addEventListener('click', () => showArtwork(artworks.indexOf(art)));
-  const caption = document.createElement('figcaption');
-  caption.append(textNode('p', 'art-subtitle', art.subtitle), textNode('p', 'art-credit', art.credit));
-  figure.append(button, caption);
-  track.append(figure);
-  return figure;
+$('.prev',gallery).addEventListener('click',()=>shiftShelf(-1));
+$('.next',gallery).addEventListener('click',()=>shiftShelf(1));
+all.addEventListener('click',()=>{
+  const expanded=shelf.classList.toggle('expanded');
+  all.setAttribute('aria-expanded',String(expanded));
+  $('span',all).textContent=expanded?'一覧を閉じる':`全${entries.length}作品を見る`;
+  $('.direction',gallery).hidden=expanded;
+  $('.collapse').hidden=!expanded;
+  if(expanded)entries[0].focus({preventScroll:true});
+  else $('.lucky').focus({preventScroll:true});
+  gallery.scrollIntoView({block:'start',behavior:smooth()});
 });
-
-function draw() {
-  if (isStatic()) return;
-  position = current;
-  pieces.forEach((piece, index) => {
-    piece.style.opacity = index === current ? '1' : '0';
-    piece.inert = index !== current;
-    piece.setAttribute('aria-hidden', String(index !== current));
-    piece.style.zIndex = index === current ? '2' : '1';
-  });
-  section.dataset.active = String(current);
-  counter.textContent = `${String(current + 1).padStart(2,'0')} / ${String(pieces.length).padStart(2,'0')}`;
-  progressBar.style.width = `${(position + 1) / pieces.length * 100}%`;
-  section.querySelector('[data-gallery-prev]').disabled = current === 0;
-  section.querySelector('[data-gallery-next]').disabled = current === pieces.length - 1;
-}
-
-function measure() {
-  navHeight = Math.ceil(nav.getBoundingClientRect().height);
-  viewHeight = Math.max(1, innerHeight - navHeight);
-  section.style.setProperty('--gallery-nav', `${navHeight}px`);
-  section.style.setProperty('--gallery-height', `${viewHeight}px`);
-  section.style.height = isStatic() ? 'auto' : `${viewHeight}px`;
-  galleryTop = section.getBoundingClientRect().top + scrollY - navHeight;
-  draw();
-}
-
-function setMode() {
-  section.classList.toggle('gallery-static', isStatic());
-  staticButton.setAttribute('aria-pressed', String(isStatic()));
-  staticButton.textContent = isStatic() ? '演出表示' : '静止表示';
-  if (isStatic()) {
-    pieces.forEach(piece => {
-      piece.removeAttribute('style');
-      piece.inert = false;
-      piece.removeAttribute('aria-hidden');
-    });
-  }
-  measure();
-  stopBackground();
-}
-
-let nextMoveAt = 0;
-function move(direction) {
-  if (isStatic()) return;
-  if (performance.now() < nextMoveAt) return;
-  const target = clamp(current + direction, 0, pieces.length - 1);
-  if (target === current) return;
-  nextMoveAt = performance.now() + 420;
-  current = target;
-  draw();
-}
-
-section.querySelector('[data-gallery-next]').addEventListener('click', () => move(1));
-section.querySelector('[data-gallery-prev]').addEventListener('click', () => move(-1));
-let touchOrigin = null;
-track.addEventListener('touchstart', event => {
-  const touch = event.touches.length === 1 ? event.touches[0] : null;
-  touchOrigin = touch ? { x: touch.clientX, y: touch.clientY } : null;
-}, { passive: true });
-track.addEventListener('touchend', event => {
-  if (!touchOrigin || isStatic()) return;
-  const touch = event.changedTouches[0];
-  const dx = touch.clientX - touchOrigin.x, dy = touch.clientY - touchOrigin.y;
-  touchOrigin = null;
-  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-  if (event.cancelable) event.preventDefault();
-  move(dx < 0 ? 1 : -1);
-}, { passive: false });
-track.addEventListener('touchcancel', () => { touchOrigin = null; }, { passive: true });
-section.addEventListener('keydown', event => {
-  if (isStatic() || dialog.open || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+$('.collapse').addEventListener('click',()=>all.click());
+shelf.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  const index=entries.indexOf(event.target);
+  if(index<0)return;
   event.preventDefault();
-  move(event.key === 'ArrowRight' ? 1 : -1);
+  const next=(index+(event.key==='ArrowRight'?1:-1)+entries.length)%entries.length;
+  entries[next].focus({preventScroll:true});
+  if(!shelf.classList.contains('expanded'))scrollToArt(next);
+  else entries[next].scrollIntoView({behavior:smooth(),block:'nearest'});
 });
-section.querySelector('[data-gallery-index]').addEventListener('click', showIndex);
-staticButton.addEventListener('click', () => {
-  manualStatic = !isStatic();
-  escapeStorage(() => localStorage.setItem('saori-gallery-static', String(manualStatic)));
-  setMode();
-  section.scrollIntoView({ behavior: 'instant' });
-});
-dialog.querySelector('[data-art-close]').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-section.classList.add('gallery-ready');
-setMode();
-addEventListener('resize', measure, { passive: true });
-new ResizeObserver(measure).observe(nav);
-document.fonts.ready.then(measure);
-// Honor a direct gallery link after the page's initial layout settles, unless the
-// visitor has already begun interacting. Later resize never changes their scroll.
-let userInteracted = false;
-['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type => addEventListener(type, () => { userInteracted = true; }, { once: true, passive: true }));
-document.fonts.ready.then(() => {
-  measure();
-  if (location.hash === '#gallery' && !userInteracted) window.scrollTo({ top: galleryTop, behavior: 'instant' });
-});
-const alignInitialHash = () => requestAnimationFrame(() => {
-  measure();
-  if (location.hash === '#gallery' && !userInteracted) window.scrollTo({ top: galleryTop, behavior: 'instant' });
-});
-if (document.readyState === 'complete') alignInitialHash();
-else addEventListener('load', alignInitialHash, { once: true });
-reduced.addEventListener('change', setMode);
-
-// Shader-only background: original artwork stays untouched in ordinary image elements.
-function createBackground(canvas) {
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' });
-  if (!gl) return () => {};
-  const vertex = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
-  const fragment = `precision mediump float;
-  uniform vec2 resolution; uniform float time; uniform float scene;
-  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-  void main(){
-    vec2 uv=gl_FragCoord.xy/resolution;vec2 p=(uv-.5)*vec2(resolution.x/resolution.y,1.);
-    float t=time*.13;
-    float angle=-.45+scene*.22;
-    p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;
-    vec3 color=mix(vec3(.045,.025,.075),vec3(.14,.035,.10),uv.x);
-    float wave=sin(p.x*2.5+t)*.16+sin(p.x*4.-t*.7)*.05;
-    float d=abs(p.y-wave);
-    float ribbon=exp(-d*9.);
-    float filament=pow(.5+.5*sin((p.y-wave)*32.+p.x*3.-t),22.);
-    vec3 pink=mix(vec3(.54,.13,.33),vec3(.25,.17,.53),.5+.5*sin(scene*2.));
-    color+=pink*ribbon*.7;
-    color+=vec3(.95,.63,.78)*filament*ribbon*.23;
-    float beam=abs(p.y+sin(p.x*1.8-t)*.22+.15);
-    color+=vec3(.55,.29,.5)*exp(-beam*45.)*.4;
-    vec2 cell=floor((uv+vec2(time*.001,0.))*vec2(100.,65.));
-    float star=step(.997,hash(cell));
-    vec2 f=fract((uv+vec2(time*.001,0.))*vec2(100.,65.))-.5;
-    color+=star*exp(-dot(f,f)*90.)*.45;
-    color*=1.-.45*dot(uv-.5,uv-.5);
-    gl_FragColor=vec4(color,1.);
-  }`;
-  const compile = (type, source) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { gl.deleteShader(shader); return null; }
-    return shader;
-  };
-  const vs = compile(gl.VERTEX_SHADER, vertex);
-  const fs = compile(gl.FRAGMENT_SHADER, fragment);
-  if (!vs || !fs) { canvas.hidden = true; return () => {}; }
-  const program = gl.createProgram();
-  gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { canvas.hidden = true; return () => {}; }
-  gl.useProgram(program);
-  const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
-  const attr = gl.getAttribLocation(program, 'a'); gl.enableVertexAttribArray(attr); gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
-  const uniforms = Object.fromEntries(['resolution','time','scene'].map(key => [key,gl.getUniformLocation(program,key)]));
-  let frame = 0;
-  let previous = 0;
-  const render = timestamp => {
-    frame = 0;
-    if (!inView || isStatic() || document.hidden) return;
-    frame = requestAnimationFrame(render);
-    if (timestamp - previous < 33) return;
-    previous = timestamp;
-    const ratio = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1 : 1.5);
-    const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; gl.viewport(0,0,width,height); }
-    gl.uniform2f(uniforms.resolution,width,height); gl.uniform1f(uniforms.time,timestamp/1000); gl.uniform1f(uniforms.scene,position);
-    gl.drawArrays(gl.TRIANGLES,0,6);
-  };
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; canvas.hidden = true; });
-  const sync = () => {
-    cancelAnimationFrame(frame); frame = 0;
-    if (inView && !isStatic() && !document.hidden) frame = requestAnimationFrame(render);
-  };
-  document.addEventListener('visibilitychange', sync);
-  return sync;
+function setZoom(zoom){
+  stage.classList.toggle('zoomed',zoom);
+  picture.setAttribute('aria-pressed',String(zoom));
+  stage.scrollLeft=zoom?(stage.scrollWidth-stage.clientWidth)/2:0;
+  stage.scrollTop=0;
 }
-
-stopBackground = createBackground(section.querySelector('canvas'));
-new IntersectionObserver(entries => {
-  inView = entries[0].isIntersecting;
-  document.documentElement.classList.toggle('gallery-view', inView);
-  stopBackground();
-}, { threshold: 0.1 }).observe(section.querySelector('.gallery-stage'));
+function show(index){
+  current=index;
+  const art=index===-1?$('#full'):entries[index];
+  const full=current===-1;
+  setZoom(false);
+  $('.direction',viewer).hidden=full;
+  $('#viewer-name').textContent=full?'Saori':'Fan Art';
+  $('#count').textContent=full?'全身立ち絵':`${pad(index+1)} / ${pad(entries.length)}`;
+  $('.original',viewer).href=art.href;
+  picture.alt=full?'赤い髪に白と赤の衣装のさおり':$('img',art).alt;
+  picture.setAttribute('aria-label',picture.alt+'を拡大・縮小');
+  msg.textContent='読み込み中…';
+  picture.hidden=true;
+  picture.src=art.href;
+  if(!viewer.open)viewer.showModal();
+}
+picture.addEventListener('load',()=>{picture.hidden=false;msg.textContent=''});
+picture.addEventListener('error',()=>{picture.hidden=true;msg.textContent='画像を読み込めませんでした。'});
+picture.tabIndex=0;
+picture.setAttribute('role','button');
+picture.addEventListener('click',()=>setZoom(!stage.classList.contains('zoomed')));
+picture.addEventListener('keydown',event=>{
+  if(['Enter',' '].includes(event.key)){event.preventDefault();picture.click()}
+});
+function stepPhoto(step){
+  if(current!==-1)show((current+step+entries.length)%entries.length);
+}
+function openPhoto(event,index){
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button>0)return;
+  event.preventDefault();
+  show(index);
+}
+$('#full').addEventListener('click',event=>openPhoto(event,-1));
+entries.forEach((entry,index)=>entry.addEventListener('click',event=>openPhoto(event,index)));
+$('.prev',viewer).addEventListener('click',()=>stepPhoto(-1));
+$('.next',viewer).addEventListener('click',()=>stepPhoto(1));
+$('.lucky').addEventListener('click',()=>{
+  let pick=Math.floor(Math.random()*entries.length);
+  if(pick===lastPick)pick=(pick+1)%entries.length;
+  lastPick=pick;
+  show(pick);
+});
+viewer.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key)||stage.classList.contains('zoomed'))return;
+  event.preventDefault();
+  stepPhoto(event.key==='ArrowRight'?1:-1);
+});
+stage.addEventListener('touchstart',event=>{
+  swipe=event.touches.length===1&&!stage.classList.contains('zoomed')?event.touches[0]:null;
+},{passive:true});
+stage.addEventListener('touchend',event=>{
+  if(!swipe)return;
+  const dx=event.changedTouches[0].clientX-swipe.clientX;
+  const dy=event.changedTouches[0].clientY-swipe.clientY;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)stepPhoto(dx<0?1:-1);
+  swipe=null;
+},{passive:true});
+stage.addEventListener('touchcancel',()=>{swipe=null});

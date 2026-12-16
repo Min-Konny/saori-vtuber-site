@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 100">
+<defs>
+ <radialGradient id="berry" cx=".35" cy=".2" r=".8"><stop stop-color="#ffb4bf"/><stop offset=".24" stop-color="#ff556e"/><stop offset=".58" stop-color="#ed2347"/><stop offset=".87" stop-color="#a80836"/><stop offset="1" stop-color="#ea3554"/></radialGradient>
+ <linearGradient id="fold" x2=".14" y2="1"><stop stop-color="#e92248"/><stop offset=".22" stop-color="#ff8b9d"/><stop offset=".4" stop-color="#c01140"/><stop offset=".51" stop-color="#ff4366"/><stop offset=".65" stop-color="#ffabc2"/><stop offset=".75" stop-color="#cc1642"/><stop offset="1" stop-color="#fa5970"/></linearGradient>
+ <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#ffdea6"/><stop offset=".3" stop-color="#fffdf9"/><stop offset=".69" stop-color="#fff2e8"/><stop offset="1" stop-color="#f3928b"/></linearGradient>
+ <clipPath id="ball"><circle cx="88" cy="50" r="36"/></clipPath>
+ <g id="end"><path d="M55 42Q33 26 12 23Q4 23 10 37L4 46L11 57L6 69Q3 80 13 76L54 58Z" fill="url(#fold)" stroke="#c62847" stroke-width="1.3"/>
+ <path d="M14 30L45 44L15 35M14 58L44 53L12 65" fill="#fff" opacity=".55"/>
+ <path d="M21 28L19 37L15 46L20 55L16 72" fill="none" stroke="#ffe5c2" stroke-width="2"/>
+ <rect x="46" y="38" width="11" height="24" rx="5" fill="#ce753b"/><rect x="48" y="38" width="7" height="24" rx="3" fill="url(#cream)"/></g>
+</defs>
+<use href="#end"/><use href="#end" transform="translate(176) scale(-1 1)"/>
+<circle cx="88" cy="50" r="36" fill="url(#berry)" stroke="#cc1642"/>
+<g clip-path="url(#ball)" fill="url(#cream)"><path d="M44 57C66 57 76 30 72 10L86 10C91 35 76 66 48 71ZM71 89C101 67 110 41 95 8L112 13C129 43 112 77 94 96Z"/></g>
+<ellipse cx="74" cy="30" rx="14" ry="6" transform="rotate(-33 74 30)" fill="#fff" opacity=".78"/><circle cx="62" cy="44" r="3" fill="#fff"/><path d="M102 78Q116 72 119 57" fill="none" stroke="#ffd7c4" stroke-width="2" stroke-linecap="round"/>
+</svg>

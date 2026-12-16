@@ -1,0 +1,28 @@
+const symbols = {
+  moon:'<path d="M21 14.3A9.1 9.1 0 0 1 9.7 3a9.2 9.2 0 1 0 11.3 11.3Z"/><path d="M16.8 1.4Q17.2 6 21.5 6.5Q17.2 7 16.8 11.6Q16.4 7 12 6.5Q16.4 6 16.8 1.4Z" fill="currentColor" stroke="none"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1v2M12 21v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>',
+  youtube:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 12c0-7.5 1-8 11-8s11 .5 11 8-1 8-11 8S1 19.5 1 12m9-3.8 6 3.8-6 3.8z"/>',
+  twitch:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 1h18v13l-5 5h-4l-4 4H7v-4H1V5zm1 2v12h4v4l4-4h4l3-3V3zm5 3h2v6h-2zm5 0h2v6h-2z"/>',
+  x:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 2h6.1l5.3 7.2L19.6 2H22l-7.5 8.6L22.6 22h-6.2l-5.8-8-7 8H1.2l8.3-9.5zm3.2 1.8L17.3 20.3h2.1L7.3 3.8z"/>',
+  instagram:'<rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6" r=".6"/>',
+  tiktok:'<path stroke-width="3.3" d="M21 8a7 7 0 0 1-7-6v14a5 5 0 1 1-5-5"/>',
+  star:'<path d="M12 0Q13.3 10.7 23 12Q13.3 13.4 12 24Q10.7 13.4 1 12Q10.7 10.7 12 0Z" fill="currentColor" stroke="none"/>',
+  heart:'<path d="M12 21C10 19 2 14 2 8A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8C22 14 14 19 12 21Z"/>',
+  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  out:'<path d="M5 19 19 5M7 5h12v12"/>',
+  down:'<path d="M12 3v18m-6-6 6 6 6-6"/>',
+  up:'<path d="M12 21V3m-6 6 6-6 6 6"/>',
+  bag:'<path d="m4 8-1 13h18L20 8ZM8 10V7a4 4 0 0 1 8 0v3"/>',
+  menu:'<path d="M3 8h18M3 16h18"/>',
+  close:'<path d="m5 5 14 14M19 5 5 19"/>',
+  plus:'<path d="M4 12h16M12 4v16"/>',
+  zoom:'<circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M7 10h6m-3-3v6"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M4 16Q2.5 16 2.5 14V5Q2.5 2.5 5 2.5H14Q16 2.5 16 5"/>',
+  music:'<path d="M8 17V6l13-3v12M8 10l13-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>',
+  gift:'<path d="M2 9h20v4H2zm2 4v8h16v-8m-8-4v12m0-12C1 9 3-1 9 4L12 9C23 9 21-1 15 4Z"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  play:'<path d="m7 4 13 8L7 20z" fill="currentColor"/>',
+  check:'<path d="m3 13 5 5L21 5"/>',
+};
+const icon = name=>`<svg viewBox="0 0 24 24" class="ic ic-${name}" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">${symbols[name]}</svg>`;
+export { icon };
